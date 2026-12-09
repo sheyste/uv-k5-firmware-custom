@@ -163,7 +163,7 @@ void SETTINGS_InitEEPROM(void)
 		} else {
 			gEeprom.MDC_MODE      = (Data[7] & 0x03u);
 			gEeprom.MDC_SIDE_TONE = !!(Data[7] & 0x04u);
-			gEeprom.MDC_PTT_TONE  = !!(Data[7] & 0x08u);
+			gEeprom.MDC_PTT_TONE  = (Data[7] & 0x10u) ? !!(Data[7] & 0x08u) : true;
 		}
 	#endif
 
@@ -558,7 +558,8 @@ void SETTINGS_SaveSettings(void)
 	State[6] = (uint8_t)((gEeprom.MDC_ID >> 8) & 0xFFu);
 	State[7] = (uint8_t)((gEeprom.MDC_MODE & 0x03u) |
 	                   (gEeprom.MDC_SIDE_TONE ? 0x04u : 0x00u) |
-	                   (gEeprom.MDC_PTT_TONE  ? 0x08u : 0x00u));
+	                   (gEeprom.MDC_PTT_TONE  ? 0x08u : 0x00u) |
+	                   0x10u);
 #endif
 	EEPROM_WriteBuffer(0x0EA8, State);
 

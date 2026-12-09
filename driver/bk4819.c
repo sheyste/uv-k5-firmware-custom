@@ -1801,24 +1801,32 @@ void BK4819_PlayTalkPermitTone(void)
 	const uint16_t saved_reg47 = BK4819_ReadRegister(BK4819_REG_47);
 	const bool speaker_was_enabled = gEnableSpeaker;
 
+	SYSTEM_DelayMs(1);
+	AUDIO_AudioPathOff();
+	SYSTEM_DelayMs(1);
 	BK4819_EnterTxMute();
 	AUDIO_AudioPathOn();
 	gEnableSpeaker = true;
-	BK4819_SetAF(BK4819_AF_BEEP);
+	BK4819_SetAF(BK4819_AF_ALAM);
 	BK4819_EnableTXLink();
-	BK4819_WriteRegister(BK4819_REG_70, BK4819_REG_70_ENABLE_TONE1 | (55u << BK4819_REG_70_SHIFT_TONE1_TUNING_GAIN));
+	SYSTEM_DelayMs(1);
 
 	for (unsigned int i = 0; i < ARRAY_SIZE(freqs); i++) {
+		BK4819_WriteRegister(BK4819_REG_70, BK4819_REG_70_ENABLE_TONE1 | (75u << BK4819_REG_70_SHIFT_TONE1_TUNING_GAIN));
 		BK4819_WriteRegister(BK4819_REG_71, scale_freq(freqs[i]));
 		SYSTEM_DelayMs(durations[i]);
+		BK4819_WriteRegister(BK4819_REG_70, 0x0000);
 	}
 
-	BK4819_WriteRegister(BK4819_REG_70, 0x0000);
+	SYSTEM_DelayMs(1);
+	AUDIO_AudioPathOff();
+	SYSTEM_DelayMs(1);
 	BK4819_WriteRegister(BK4819_REG_47, saved_reg47);
-	if (!speaker_was_enabled)
-		AUDIO_AudioPathOff();
+	if (speaker_was_enabled)
+		AUDIO_AudioPathOn();
 	gEnableSpeaker = speaker_was_enabled;
 	BK4819_WriteRegister(BK4819_REG_30, saved_reg30);
+	SYSTEM_DelayMs(1);
 	BK4819_ExitTxMute();
 }
 #endif
