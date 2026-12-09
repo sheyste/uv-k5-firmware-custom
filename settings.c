@@ -152,6 +152,20 @@ void SETTINGS_InitEEPROM(void)
 	gEeprom.REPEATER_TAIL_TONE_ELIMINATION = (Data[2] < 11) ? Data[2] : 0;
 	gEeprom.TX_VFO                         = (Data[3] <  2) ? Data[3] : 0;
 	gEeprom.BATTERY_TYPE                   = (Data[4] < BATTERY_TYPE_UNKNOWN) ? Data[4] : BATTERY_TYPE_1600_MAH;
+	#ifdef ENABLE_MDC
+		gEeprom.MDC_ID = (uint16_t)(Data[5] | (Data[6] << 8));
+		if (gEeprom.MDC_ID == 0x0000u || gEeprom.MDC_ID == 0xFFFFu)
+			gEeprom.MDC_ID = 0x1234u;
+		if (Data[7] == 0xFFu) {
+			gEeprom.MDC_MODE      = MDC_MODE_OFF;
+			gEeprom.MDC_SIDE_TONE = true;
+			gEeprom.MDC_PTT_TONE  = true;
+		} else {
+			gEeprom.MDC_MODE      = (Data[7] & 0x03u);
+			gEeprom.MDC_SIDE_TONE = !!(Data[7] & 0x04u);
+			gEeprom.MDC_PTT_TONE  = !!(Data[7] & 0x08u);
+		}
+	#endif
 
 	// 0ED0..0ED7
 	EEPROM_ReadBuffer(0x0ED0, Data, 8);
@@ -529,6 +543,7 @@ void SETTINGS_SaveSettings(void)
 	EEPROM_WriteBuffer(0x0EA0, State);
 
 
+	memset(State, 0xFF, sizeof(State));
 	#if defined(ENABLE_ALARM) || defined(ENABLE_TX1750)
 		State[0] = gEeprom.ALARM_MODE;
 	#else
@@ -538,6 +553,13 @@ void SETTINGS_SaveSettings(void)
 	State[2] = gEeprom.REPEATER_TAIL_TONE_ELIMINATION;
 	State[3] = gEeprom.TX_VFO;
 	State[4] = gEeprom.BATTERY_TYPE;
+#ifdef ENABLE_MDC
+	State[5] = (uint8_t)(gEeprom.MDC_ID & 0xFFu);
+	State[6] = (uint8_t)((gEeprom.MDC_ID >> 8) & 0xFFu);
+	State[7] = (uint8_t)((gEeprom.MDC_MODE & 0x03u) |
+	                   (gEeprom.MDC_SIDE_TONE ? 0x04u : 0x00u) |
+	                   (gEeprom.MDC_PTT_TONE  ? 0x08u : 0x00u));
+#endif
 	EEPROM_WriteBuffer(0x0EA8, State);
 
 	State[0] = gEeprom.DTMF_SIDE_TONE;

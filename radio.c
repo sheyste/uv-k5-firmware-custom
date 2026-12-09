@@ -22,6 +22,9 @@
 #ifdef ENABLE_FMRADIO
 	#include "app/fm.h"
 #endif
+#ifdef ENABLE_MDC
+	#include "app/mdc1200.h"
+#endif
 #include "audio.h"
 #include "bsp/dp32g030/gpio.h"
 #include "dcs.h"
@@ -1022,6 +1025,11 @@ void RADIO_SendCssTail(void)
 void RADIO_SendEndOfTransmission(void)
 {
 	BK4819_PlayRoger();
+#ifdef ENABLE_MDC
+	if ((gEeprom.MDC_MODE == MDC_MODE_EOT || gEeprom.MDC_MODE == MDC_MODE_BOTH) &&
+	    gEeprom.ROGER != ROGER_MODE_MDC)
+		MDC1200_SendID(false);
+#endif
 	DTMF_SendEndOfTransmission();
 
 	// send the CTCSS/DCS tail tone - allows the receivers to mute the usual FM squelch tail/crash

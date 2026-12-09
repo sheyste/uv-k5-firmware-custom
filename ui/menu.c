@@ -91,6 +91,12 @@ const t_menu_item MenuList[] =
 	{"Voice",  VOICE_ID_VOICE_PROMPT,                  MENU_VOICE         },
 #endif
 	{"Roger",  VOICE_ID_INVALID,                       MENU_ROGER         },
+#ifdef ENABLE_MDC
+	{"MDC ID", VOICE_ID_INVALID,                       MENU_MDC_ID        },
+	{"MDC Tx", VOICE_ID_INVALID,                       MENU_MDC_MODE      },
+	{"MDC ST", VOICE_ID_INVALID,                       MENU_MDC_ST        },
+	{"PTT Tn", VOICE_ID_INVALID,                       MENU_MDC_PTT_TONE  },
+#endif
 	{"STE",    VOICE_ID_INVALID,                       MENU_STE           },
 	{"RP STE", VOICE_ID_INVALID,                       MENU_RP_STE        },
 	{"1 Call", VOICE_ID_INVALID,                       MENU_1_CALL        },
@@ -267,6 +273,16 @@ const char gSubMenu_ROGER[][6] =
 	"ROGER",
 	"MDC"
 };
+
+#ifdef ENABLE_MDC
+const char gSubMenu_MDC_MODE[][5] =
+{
+	"OFF",
+	"BOT",
+	"EOT",
+	"BOTH"
+};
+#endif
 
 const char gSubMenu_RESET[][4] =
 {
@@ -790,6 +806,31 @@ void UI_DisplayMenu(void)
 		case MENU_ROGER:
 			strcpy(String, gSubMenu_ROGER[gSubMenuSelection]);
 			break;
+
+#ifdef ENABLE_MDC
+		case MENU_MDC_ID:
+			if (gIsInSubMenu && edit_index >= 0) {
+				UI_PrintString(edit, menu_item_x1, 0, 2, 8);
+				if (edit_index < 4)
+					UI_PrintString("^", menu_item_x1 + (8 * edit_index), 0, 4, 8);
+				already_printed = true;
+			} else {
+				sprintf(String, "%04X", gEeprom.MDC_ID);
+			}
+			break;
+
+		case MENU_MDC_MODE:
+			strcpy(String, gSubMenu_MDC_MODE[gSubMenuSelection]);
+			break;
+
+		case MENU_MDC_ST:
+			strcpy(String, gSubMenu_OFF_ON[gSubMenuSelection]);
+			break;
+
+		case MENU_MDC_PTT_TONE:
+			strcpy(String, gSubMenu_OFF_ON[gSubMenuSelection]);
+			break;
+#endif
 
 		case MENU_VOL:
 			sprintf(String, "%u.%02uV\n%u%%",

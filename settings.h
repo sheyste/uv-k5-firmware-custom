@@ -117,6 +117,16 @@ enum ROGER_Mode_t {
 };
 typedef enum ROGER_Mode_t ROGER_Mode_t;
 
+#ifdef ENABLE_MDC
+enum MDC_Mode_t {
+	MDC_MODE_OFF = 0,
+	MDC_MODE_BOT,
+	MDC_MODE_EOT,
+	MDC_MODE_BOTH
+};
+typedef enum MDC_Mode_t MDC_Mode_t;
+#endif
+
 enum CHANNEL_DisplayMode_t {
 	MDF_FREQUENCY = 0,
 	MDF_CHANNEL,
@@ -251,6 +261,12 @@ typedef struct {
 #ifdef ENABLE_RSSI_BAR
 	uint8_t               S0_LEVEL;
 	uint8_t               S9_LEVEL;
+#endif
+#ifdef ENABLE_MDC
+	uint16_t              MDC_ID;
+	MDC_Mode_t            MDC_MODE;
+	bool                  MDC_SIDE_TONE;
+	bool                  MDC_PTT_TONE;
 #endif
 } EEPROM_Config_t;
 

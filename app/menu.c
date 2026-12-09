@@ -182,6 +182,13 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
 			*pMax = ARRAY_SIZE(gSubMenu_ROGER) - 1;
 			break;
 
+#ifdef ENABLE_MDC
+		case MENU_MDC_MODE:
+			*pMin = 0;
+			*pMax = ARRAY_SIZE(gSubMenu_MDC_MODE) - 1;
+			break;
+#endif
+
 		case MENU_PONMSG:
 			*pMin = 0;
 			*pMax = ARRAY_SIZE(gSubMenu_PONMSG) - 1;
@@ -240,6 +247,10 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
 		case MENU_D_DCD:
 #endif
 		case MENU_D_LIVE_DEC:
+#ifdef ENABLE_MDC
+		case MENU_MDC_ST:
+		case MENU_MDC_PTT_TONE:
+#endif
 		#ifdef ENABLE_NOAA
 			case MENU_NOAA_S:
 		#endif
@@ -694,6 +705,37 @@ void MENU_AcceptSetting(void)
 			gEeprom.ROGER = gSubMenuSelection;
 			break;
 
+#ifdef ENABLE_MDC
+		case MENU_MDC_ID:
+		{
+			uint16_t id = 0;
+			for (unsigned int i = 0; i < 4; i++) {
+				const char c = edit[i];
+				uint8_t nib = 0;
+				if (c >= '0' && c <= '9')
+					nib = (uint8_t)(c - '0');
+				else if (c >= 'A' && c <= 'F')
+					nib = (uint8_t)(c - 'A' + 10);
+				id = (uint16_t)((id << 4) | nib);
+			}
+			if (id != 0x0000u && id != 0xFFFFu)
+				gEeprom.MDC_ID = id;
+			break;
+		}
+
+		case MENU_MDC_MODE:
+			gEeprom.MDC_MODE = (MDC_Mode_t)gSubMenuSelection;
+			break;
+
+		case MENU_MDC_ST:
+			gEeprom.MDC_SIDE_TONE = gSubMenuSelection;
+			break;
+
+		case MENU_MDC_PTT_TONE:
+			gEeprom.MDC_PTT_TONE = gSubMenuSelection;
+			break;
+#endif
+
 		case MENU_AM:
 			gTxVfo->Modulation     = gSubMenuSelection;
 			gRequestSaveChannel = 1;
@@ -1074,6 +1116,20 @@ void MENU_ShowCurrentSetting(void)
 			gSubMenuSelection = gEeprom.ROGER;
 			break;
 
+#ifdef ENABLE_MDC
+		case MENU_MDC_MODE:
+			gSubMenuSelection = gEeprom.MDC_MODE;
+			break;
+
+		case MENU_MDC_ST:
+			gSubMenuSelection = gEeprom.MDC_SIDE_TONE;
+			break;
+
+		case MENU_MDC_PTT_TONE:
+			gSubMenuSelection = gEeprom.MDC_PTT_TONE;
+			break;
+#endif
+
 		case MENU_AM:
 			gSubMenuSelection = gTxVfo->Modulation;
 			break;
@@ -1196,6 +1252,24 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
 		return;
 	}
+
+#ifdef ENABLE_MDC
+	if (UI_MENU_GetCurrentMenuId() == MENU_MDC_ID && edit_index >= 0)
+	{
+		if (edit_index < 4 && Key <= KEY_9)
+		{
+			edit[edit_index] = (char)('0' + Key - KEY_0);
+			if (++edit_index >= 4)
+			{
+				edit_index         = -1;
+				gFlagAcceptSetting = true;
+				gIsInSubMenu       = false;
+			}
+			gRequestDisplayScreen = DISPLAY_MENU;
+		}
+		return;
+	}
+#endif
 
 	INPUTBOX_Append(Key);
 
@@ -1338,6 +1412,7 @@ static void MENU_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
 				gAskForConfirmation = 0;
 				gIsInSubMenu        = false;
 				gInputBoxIndex      = 0;
+				edit_index          = -1;
 				gFlagRefreshSetting = true;
 
 				#ifdef ENABLE_VOICE
@@ -1414,8 +1489,34 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
 			edit_index          = -1;
 		}
 
+#ifdef ENABLE_MDC
+		if (UI_MENU_GetCurrentMenuId() == MENU_MDC_ID)
+		{
+			for (unsigned int i = 0; i < 4; i++) {
+				const uint8_t nib = (uint8_t)((gEeprom.MDC_ID >> ((3 - i) * 4)) & 0x0Fu);
+				edit[i] = (char)((nib < 10) ? ('0' + nib) : ('A' + nib - 10));
+			}
+			edit[4]    = '\0';
+			edit_index = 0;
+		}
+#endif
+
 		return;
 	}
+
+#ifdef ENABLE_MDC
+	if (UI_MENU_GetCurrentMenuId() == MENU_MDC_ID && edit_index >= 0)
+	{
+		if (++edit_index < 4)
+			return;
+
+		edit_index         = -1;
+		gFlagAcceptSetting = true;
+		gIsInSubMenu       = false;
+		gInputBoxIndex     = 0;
+		return;
+	}
+#endif
 
 	if (UI_MENU_GetCurrentMenuId() == MENU_MEM_NAME)
 	{
@@ -1591,6 +1692,27 @@ static void MENU_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
 		}
 		return;
 	}
+
+#ifdef ENABLE_MDC
+	if (UI_MENU_GetCurrentMenuId() == MENU_MDC_ID && gIsInSubMenu && edit_index >= 0)
+	{
+		if (bKeyPressed && edit_index < 4 && Direction != 0)
+		{
+			const char hex[] = "0123456789ABCDEF";
+			int idx = 0;
+			for (int i = 0; i < 16; i++) {
+				if (edit[edit_index] == hex[i]) {
+					idx = i;
+					break;
+				}
+			}
+			idx = (idx + Direction + 16) % 16;
+			edit[edit_index] = hex[idx];
+			gRequestDisplayScreen = DISPLAY_MENU;
+		}
+		return;
+	}
+#endif
 
 	if (!bKeyHeld)
 	{

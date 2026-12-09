@@ -18,6 +18,9 @@
 #include <stdio.h>
 
 #include "settings.h"
+#ifdef ENABLE_MDC
+	#include "app/mdc1200.h"
+#endif
 
 #include "../audio.h"
 #include "../bsp/dp32g030/gpio.h"
@@ -33,7 +36,9 @@
 	#define ARRAY_SIZE(x) (sizeof(x) / sizeof(x[0]))
 #endif
 
+#ifndef ENABLE_MDC
 static const uint16_t FSK_RogerTable[7] = {0xF1A2, 0x7446, 0x61A4, 0x6544, 0x4E8A, 0xE044, 0xEA84};
+#endif
 
 static const uint8_t DTMF_TONE1_GAIN = 65;
 static const uint8_t DTMF_TONE2_GAIN = 93;
@@ -1725,6 +1730,9 @@ static void BK4819_PlayRogerNormal(void)
 
 void BK4819_PlayRogerMDC(void)
 {
+#ifdef ENABLE_MDC
+	MDC1200_SendID(false);
+#else
 	struct reg_value {
 		BK4819_REGISTER_t reg;
 		uint16_t value;
@@ -1769,6 +1777,7 @@ void BK4819_PlayRogerMDC(void)
 	BK4819_WriteRegister(BK4819_REG_59, 0x0068);
 	BK4819_WriteRegister(BK4819_REG_70, 0x0000);
 	BK4819_WriteRegister(BK4819_REG_58, 0x0000);
+#endif
 }
 
 void BK4819_PlayRoger(void)
@@ -1779,6 +1788,28 @@ void BK4819_PlayRoger(void)
 		BK4819_PlayRogerMDC();
 	}
 }
+
+#ifdef ENABLE_MDC
+void BK4819_PlayTalkPermitTone(void)
+{
+	static const uint16_t freqs[3] = { 1800, 910, 1800 };
+
+	BK4819_EnterTxMute();
+	AUDIO_AudioPathOn();
+	BK4819_SetAF(BK4819_AF_BEEP);
+	BK4819_WriteRegister(BK4819_REG_70, BK4819_REG_70_ENABLE_TONE1 | (66u << BK4819_REG_70_SHIFT_TONE1_TUNING_GAIN));
+
+	for (unsigned int i = 0; i < ARRAY_SIZE(freqs); i++) {
+		BK4819_WriteRegister(BK4819_REG_71, scale_freq(freqs[i]));
+		SYSTEM_DelayMs(25);
+	}
+
+	BK4819_WriteRegister(BK4819_REG_70, 0x0000);
+	AUDIO_AudioPathOff();
+	BK4819_SetAF(BK4819_AF_MUTE);
+	BK4819_ExitTxMute();
+}
+#endif
 
 void BK4819_Enable_AfDac_DiscMode_TxDsp(void)
 {

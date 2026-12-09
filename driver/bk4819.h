@@ -163,6 +163,9 @@ void     BK4819_SendFSKData(uint16_t *pData);
 void     BK4819_PrepareFSKReceive(void);
 
 void     BK4819_PlayRoger(void);
+#ifdef ENABLE_MDC
+void     BK4819_PlayTalkPermitTone(void);
+#endif
 
 void     BK4819_Enable_AfDac_DiscMode_TxDsp(void);
 

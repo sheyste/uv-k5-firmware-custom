@@ -20,6 +20,9 @@
 #if defined(ENABLE_FMRADIO)
 	#include "app/fm.h"
 #endif
+#ifdef ENABLE_MDC
+	#include "app/mdc1200.h"
+#endif
 #include "audio.h"
 #include "bsp/dp32g030/gpio.h"
 #include "dcs.h"
@@ -191,6 +194,14 @@ void FUNCTION_Transmit()
 
 	if (gCurrentVfo->DTMF_PTT_ID_TX_MODE == PTT_ID_APOLLO)
 		BK4819_PlaySingleTone(2525, 250, 0, gEeprom.DTMF_SIDE_TONE);
+
+#ifdef ENABLE_MDC
+	if (gEeprom.MDC_MODE == MDC_MODE_BOT || gEeprom.MDC_MODE == MDC_MODE_BOTH)
+		MDC1200_SendID(true);
+
+	if (gEeprom.MDC_PTT_TONE)
+		BK4819_PlayTalkPermitTone();
+#endif
 
 #if defined(ENABLE_ALARM) || defined(ENABLE_TX1750)
 	if (gAlarmState != ALARM_STATE_OFF) {
