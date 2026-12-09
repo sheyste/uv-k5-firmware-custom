@@ -23,6 +23,7 @@
 #endif
 
 #include "../audio.h"
+#include "../misc.h"
 #include "../bsp/dp32g030/gpio.h"
 #include "../bsp/dp32g030/portcon.h"
 
@@ -1792,21 +1793,32 @@ void BK4819_PlayRoger(void)
 #ifdef ENABLE_MDC
 void BK4819_PlayTalkPermitTone(void)
 {
-	static const uint16_t freqs[3] = { 1800, 910, 1800 };
+	// Motorola MOTOTRBO Talk Permit Tone (local speaker only, mic muted)
+	static const uint16_t freqs[4]     = { 1570, 1050, 1570, 1317 };
+	static const uint16_t durations[4] = {  100,   40,   40,   40 };
+
+	const uint16_t saved_reg30 = BK4819_ReadRegister(BK4819_REG_30);
+	const uint16_t saved_reg47 = BK4819_ReadRegister(BK4819_REG_47);
+	const bool speaker_was_enabled = gEnableSpeaker;
 
 	BK4819_EnterTxMute();
 	AUDIO_AudioPathOn();
+	gEnableSpeaker = true;
 	BK4819_SetAF(BK4819_AF_BEEP);
-	BK4819_WriteRegister(BK4819_REG_70, BK4819_REG_70_ENABLE_TONE1 | (66u << BK4819_REG_70_SHIFT_TONE1_TUNING_GAIN));
+	BK4819_EnableTXLink();
+	BK4819_WriteRegister(BK4819_REG_70, BK4819_REG_70_ENABLE_TONE1 | (55u << BK4819_REG_70_SHIFT_TONE1_TUNING_GAIN));
 
 	for (unsigned int i = 0; i < ARRAY_SIZE(freqs); i++) {
 		BK4819_WriteRegister(BK4819_REG_71, scale_freq(freqs[i]));
-		SYSTEM_DelayMs(25);
+		SYSTEM_DelayMs(durations[i]);
 	}
 
 	BK4819_WriteRegister(BK4819_REG_70, 0x0000);
-	AUDIO_AudioPathOff();
-	BK4819_SetAF(BK4819_AF_MUTE);
+	BK4819_WriteRegister(BK4819_REG_47, saved_reg47);
+	if (!speaker_was_enabled)
+		AUDIO_AudioPathOff();
+	gEnableSpeaker = speaker_was_enabled;
+	BK4819_WriteRegister(BK4819_REG_30, saved_reg30);
 	BK4819_ExitTxMute();
 }
 #endif
