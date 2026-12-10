@@ -468,11 +468,15 @@ void UI_DisplayMain(void)
 			const bool inputting = gInputBoxIndex != 0 && gEeprom.TX_VFO == vfo_num;
 #ifdef ENABLE_SINGLE_VFO_CHAN
 			if (singleVFO && gEeprom.CHANNEL_DISPLAY_MODE != MDF_NAME_FREQ) {
+				const ChannelAttributes_t att = gMR_ChannelAttributes[gEeprom.ScreenChannel[vfo_num]];
+				const char *zone = (att.scanlist1 && att.scanlist2) ? "1-2" :
+				                   att.scanlist1 ? "1" :
+				                   att.scanlist2 ? "2" : "0";
 				if (!inputting)
-					sprintf(String, "CHNL %u", gEeprom.ScreenChannel[vfo_num] + 1);
+					sprintf(String, "CH %u | Zone %s", gEeprom.ScreenChannel[vfo_num] + 1, zone);
 				else
-					sprintf(String, "CHNL %.3s", INPUTBOX_GetAscii());
-				UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 3);
+					sprintf(String, "CH %.3s | Zone %s", INPUTBOX_GetAscii(), zone);
+				UI_PrintStringSmallNormal(String, 0, (strlen(String) * 7 < LCD_WIDTH) ? LCD_WIDTH : 0, 3);
 				UI_PrintStringSmallNormal(gModulationStr[gEeprom.VfoInfo[vfo_num].Modulation], x, 0, 1);
 			} else
 #endif
