@@ -19,6 +19,9 @@
 
 #include "app/chFrScanner.h"
 #include "app/dtmf.h"
+#ifdef ENABLE_MDC
+	#include "app/mdc1200.h"
+#endif
 #ifdef ENABLE_AM_FIX
 	#include "am_fix.h"
 #endif
@@ -326,12 +329,25 @@ void UI_DisplayMain(void)
 	}
 
 	unsigned int activeTxVFO = gRxVfoIsActive ? gEeprom.RX_VFO : gEeprom.TX_VFO;
+#ifdef ENABLE_SINGLE_VFO_CHAN
+	const bool singleVFO = (gEeprom.DUAL_WATCH == DUAL_WATCH_OFF && gEeprom.CROSS_BAND_RX_TX == CROSS_BAND_OFF);
+#endif
 
 	for (unsigned int vfo_num = 0; vfo_num < 2; vfo_num++)
 	{
+#ifdef ENABLE_SINGLE_VFO_CHAN
+		if (singleVFO && vfo_num != activeTxVFO)
+			continue;
+		const unsigned int line0 = 0;  // text screen line
+		const unsigned int line1 = 4;
+		const unsigned int line  = singleVFO ? 0 : ((vfo_num == 0) ? line0 : line1);
+		const unsigned int flagLine = singleVFO ? 6 : (line + 2);
+#else
 		const unsigned int line0 = 0;  // text screen line
 		const unsigned int line1 = 4;
 		const unsigned int line       = (vfo_num == 0) ? line0 : line1;
+		const unsigned int flagLine   = line + 2;
+#endif
 		const bool         isMainVFO  = (vfo_num == gEeprom.TX_VFO);
 		uint8_t           *p_line0    = gFrameBuffer[line + 0];
 		uint8_t           *p_line1    = gFrameBuffer[line + 1];
@@ -480,27 +496,40 @@ void UI_DisplayMain(void)
 
 		if (state != VFO_STATE_NORMAL)
 		{
-			if (state < ARRAY_SIZE(VfoStateStr))
-				UI_PrintString(VfoStateStr[state], 31, 0, line, 8);
+			if (state < ARRAY_SIZE(VfoStateStr)) {
+#ifdef ENABLE_SINGLE_VFO_CHAN
+				if (singleVFO)
+					UI_PrintStringSmallBold(VfoStateStr[state], 0, LCD_WIDTH, 2);
+				else
+#endif
+					UI_PrintString(VfoStateStr[state], 31, 0, line, 8);
+			}
 		}
 		else if (gInputBoxIndex > 0 && IS_FREQ_CHANNEL(gEeprom.ScreenChannel[vfo_num]) && gEeprom.TX_VFO == vfo_num)
 		{	// user entering a frequency
 			const char * ascii = INPUTBOX_GetAscii();
 			bool isGigaF = frequency>=_1GHz_in_KHz;
 			sprintf(String, "%.*s.%.3s", 3 + isGigaF, ascii, ascii + 3 + isGigaF);
-#ifdef ENABLE_BIG_FREQ
-			if(!isGigaF) {
-				// show the remaining 2 small frequency digits
-				UI_PrintStringSmallNormal(String + 7, 113, 0, line + 1);
-				String[7] = 0;
-				// show the main large frequency digits
-				UI_DisplayFrequency(String, 32, line, false);
-			}
-			else
+#ifdef ENABLE_SINGLE_VFO_CHAN
+			if (singleVFO) {
+				UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 2);
+			} else
 #endif
 			{
-				// show the frequency in the main font
-				UI_PrintString(String, 32, 0, line, 8);
+#ifdef ENABLE_BIG_FREQ
+				if(!isGigaF) {
+					// show the remaining 2 small frequency digits
+					UI_PrintStringSmallNormal(String + 7, 113, 0, line + 1);
+					String[7] = 0;
+					// show the main large frequency digits
+					UI_DisplayFrequency(String, 32, line, false);
+				}
+				else
+#endif
+				{
+					// show the frequency in the main font
+					UI_PrintString(String, 32, 0, line, 8);
+				}
 			}
 
 			continue;
@@ -535,26 +564,38 @@ void UI_DisplayMain(void)
 				{
 					case MDF_FREQUENCY:	// show the channel frequency
 						sprintf(String, "%3u.%05u", frequency / 100000, frequency % 100000);
-#ifdef ENABLE_BIG_FREQ
-						if(frequency < _1GHz_in_KHz) {
-							// show the remaining 2 small frequency digits
-							UI_PrintStringSmallNormal(String + 7, 113, 0, line + 1);
-							String[7] = 0;
-							// show the main large frequency digits
-							UI_DisplayFrequency(String, 32, line, false);
-						}
-						else
+#ifdef ENABLE_SINGLE_VFO_CHAN
+						if (singleVFO) {
+							UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 2);
+						} else
 #endif
 						{
-							// show the frequency in the main font
-							UI_PrintString(String, 32, 0, line, 8);
+#ifdef ENABLE_BIG_FREQ
+							if(frequency < _1GHz_in_KHz) {
+								// show the remaining 2 small frequency digits
+								UI_PrintStringSmallNormal(String + 7, 113, 0, line + 1);
+								String[7] = 0;
+								// show the main large frequency digits
+								UI_DisplayFrequency(String, 32, line, false);
+							}
+							else
+#endif
+							{
+								// show the frequency in the main font
+								UI_PrintString(String, 32, 0, line, 8);
+							}
 						}
 
 						break;
 
 					case MDF_CHANNEL:	// show the channel number
 						sprintf(String, "CH-%03u", gEeprom.ScreenChannel[vfo_num] + 1);
-						UI_PrintString(String, 32, 0, line, 8);
+#ifdef ENABLE_SINGLE_VFO_CHAN
+						if (singleVFO)
+							UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 2);
+						else
+#endif
+							UI_PrintString(String, 32, 0, line, 8);
 						break;
 
 					case MDF_NAME:		// show the channel name
@@ -566,6 +607,17 @@ void UI_DisplayMain(void)
 							sprintf(String, "CH-%03u", gEeprom.ScreenChannel[vfo_num] + 1);
 						}
 
+#ifdef ENABLE_SINGLE_VFO_CHAN
+						if (singleVFO) {
+							if (gEeprom.CHANNEL_DISPLAY_MODE == MDF_NAME) {
+								UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 2);
+							} else {
+								UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 1);
+								sprintf(String, "%03u.%05u", frequency / 100000, frequency % 100000);
+								UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 2);
+							}
+						} else
+#endif
 						if (gEeprom.CHANNEL_DISPLAY_MODE == MDF_NAME) {
 							UI_PrintString(String, 32, 0, line, 8);
 						}
@@ -583,19 +635,26 @@ void UI_DisplayMain(void)
 			{	// frequency mode
 				sprintf(String, "%3u.%05u", frequency / 100000, frequency % 100000);
 
-#ifdef ENABLE_BIG_FREQ
-				if(frequency < _1GHz_in_KHz) {
-					// show the remaining 2 small frequency digits
-					UI_PrintStringSmallNormal(String + 7, 113, 0, line + 1);
-					String[7] = 0;
-					// show the main large frequency digits
-					UI_DisplayFrequency(String, 32, line, false);
-				}
-				else
+#ifdef ENABLE_SINGLE_VFO_CHAN
+				if (singleVFO) {
+					UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 2);
+				} else
 #endif
 				{
-					// show the frequency in the main font
-					UI_PrintString(String, 32, 0, line, 8);
+#ifdef ENABLE_BIG_FREQ
+					if(frequency < _1GHz_in_KHz) {
+						// show the remaining 2 small frequency digits
+						UI_PrintStringSmallNormal(String + 7, 113, 0, line + 1);
+						String[7] = 0;
+						// show the main large frequency digits
+						UI_DisplayFrequency(String, 32, line, false);
+					}
+					else
+#endif
+					{
+						// show the frequency in the main font
+						UI_PrintString(String, 32, 0, line, 8);
+					}
 				}
 
 				// show the channel symbols
@@ -633,7 +692,7 @@ void UI_DisplayMain(void)
 				#endif
 			}
 			if(Level)
-				DrawSmallAntennaAndBars(p_line1 + LCD_WIDTH, Level);
+				DrawSmallAntennaAndBars(gFrameBuffer[flagLine], Level);
 		}
 
 		// ************
@@ -657,43 +716,58 @@ void UI_DisplayMain(void)
 				s = gModulationStr[mod];
 			break;
 		}
-		UI_PrintStringSmallNormal(s, LCD_WIDTH + 24, 0, line + 1);
+		UI_PrintStringSmallNormal(s, 24, 0, flagLine);
 
 		if (state == VFO_STATE_NORMAL || state == VFO_STATE_ALARM)
 		{	// show the TX power
 			const char pwr_list[][2] = {"L","M","H"};
 			int i = vfoInfo->OUTPUT_POWER % 3;
-			UI_PrintStringSmallNormal(pwr_list[i], LCD_WIDTH + 46, 0, line + 1);
+			UI_PrintStringSmallNormal(pwr_list[i], 46, 0, flagLine);
 		}
 
 		if (vfoInfo->freq_config_RX.Frequency != vfoInfo->freq_config_TX.Frequency)
 		{	// show the TX offset symbol
 			const char dir_list[][2] = {"", "+", "-"};
 			int i = vfoInfo->TX_OFFSET_FREQUENCY_DIRECTION % 3;
-			UI_PrintStringSmallNormal(dir_list[i], LCD_WIDTH + 54, 0, line + 1);
+			UI_PrintStringSmallNormal(dir_list[i], 54, 0, flagLine);
 		}
 
 		// show the TX/RX reverse symbol
 		if (vfoInfo->FrequencyReverse)
-			UI_PrintStringSmallNormal("R", LCD_WIDTH + 62, 0, line + 1);
+			UI_PrintStringSmallNormal("R", 62, 0, flagLine);
 
 		if (vfoInfo->CHANNEL_BANDWIDTH == BANDWIDTH_NARROW)
-			UI_PrintStringSmallNormal("N", LCD_WIDTH + 70, 0, line + 1);
+			UI_PrintStringSmallNormal("N", 70, 0, flagLine);
 
 #ifdef ENABLE_DTMF_CALLING
 		// show the DTMF decoding symbol
 		if (vfoInfo->DTMF_DECODING_ENABLE || gSetting_KILLED)
-			UI_PrintStringSmallNormal("DTMF", LCD_WIDTH + 78, 0, line + 1);
+			UI_PrintStringSmallNormal("DTMF", 78, 0, flagLine);
 #endif
 
 		// show the audio scramble symbol
 		if (vfoInfo->SCRAMBLING_TYPE > 0 && gSetting_ScrambleEnable)
-			UI_PrintStringSmallNormal("SCR", LCD_WIDTH + 106, 0, line + 1);
+			UI_PrintStringSmallNormal("SCR", 106, 0, flagLine);
 	}
 
 #ifdef ENABLE_AGC_SHOW_DATA
 	center_line = CENTER_LINE_IN_USE;
 	UI_MAIN_PrintAGC(false);
+#endif
+
+#ifdef ENABLE_MDC
+	if (gMDC_RX_Timeout_500ms > 0) {
+		sprintf(String, "MDC:%04X", gMDC_RX_ID);
+#ifdef ENABLE_SINGLE_VFO_CHAN
+		if (singleVFO) {
+			UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 4);
+		} else
+#endif
+		if (center_line == CENTER_LINE_NONE) {
+			center_line = CENTER_LINE_MDC1200;
+			UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 3);
+		}
+	}
 #endif
 
 	if (center_line == CENTER_LINE_NONE)

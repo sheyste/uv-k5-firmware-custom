@@ -700,6 +700,15 @@ void RADIO_SetupRegisters(bool switchToForeground)
 	BK4819_EnableDTMF();
 	InterruptMask |= BK4819_REG_3F_DTMF_5TONE_FOUND;
 
+#ifdef ENABLE_MDC
+	if (gRxVfo->Modulation == MODULATION_FM) {
+		MDC1200_EnableRX(true);
+		InterruptMask |= BK4819_REG_3F_FSK_RX_SYNC | BK4819_REG_3F_FSK_RX_FINISHED | BK4819_REG_3F_FSK_FIFO_ALMOST_FULL;
+	} else {
+		MDC1200_EnableRX(false);
+	}
+#endif
+
 	RADIO_SetupAGC(gRxVfo->Modulation == MODULATION_AM, false);
 
 	// enable/disable BK4819 selected interrupts

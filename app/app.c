@@ -33,6 +33,9 @@
 #ifdef ENABLE_FMRADIO
 	#include "app/fm.h"
 #endif
+#ifdef ENABLE_MDC
+	#include "app/mdc1200.h"
+#endif
 #include "app/generic.h"
 #include "app/main.h"
 #include "app/menu.h"
@@ -703,6 +706,17 @@ static void CheckRadioInterrupts(void)
 			AIRCOPY_StorePacket();
 		}
 #endif
+
+#ifdef ENABLE_MDC
+		if (gCurrentFunction != FUNCTION_TRANSMIT
+#ifdef ENABLE_AIRCOPY
+			&& gScreenToDisplay != DISPLAY_AIRCOPY
+#endif
+			)
+		{
+			MDC1200_SolveRX(interrupts.__raw);
+		}
+#endif
 	}
 }
 
@@ -1299,6 +1313,18 @@ void APP_TimeSlice500ms(void)
 		}
 	}
 
+#ifdef ENABLE_MDC
+	if (gMDC_RX_Timeout_500ms > 0)
+	{
+		if (--gMDC_RX_Timeout_500ms == 0)
+		{
+			if (center_line == CENTER_LINE_MDC1200)
+				center_line = CENTER_LINE_NONE;
+			gUpdateDisplay = true;
+		}
+	}
+#endif
+
 	if (gMenuCountdown > 0)
 		if (--gMenuCountdown == 0)
 			exit_menu = (gScreenToDisplay == DISPLAY_MENU);	// exit menu mode
@@ -1652,6 +1678,14 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
 	bool bFlag = false;
 	if (Key == KEY_PTT) {
+#ifdef ENABLE_MDC
+		if (bKeyPressed && !bKeyHeld && gMDC_RX_Timeout_500ms > 0) {
+			gMDC_RX_Timeout_500ms = 0;
+			if (center_line == CENTER_LINE_MDC1200)
+				center_line = CENTER_LINE_NONE;
+			gUpdateDisplay = true;
+		}
+#endif
 		if (gPttWasPressed) {
 			bFlag = bKeyHeld;
 			if (!bKeyPressed) {

@@ -26,8 +26,15 @@
 #define MDC1200_ARG_PRE_ID  0x80u
 #define MDC1200_ARG_POST_ID 0x00u
 
+extern uint16_t gMDC_RX_ID;
+extern uint8_t  gMDC_RX_OP;
+extern uint8_t  gMDC_RX_ARG;
+extern uint8_t  gMDC_RX_Timeout_500ms;
+
 void MDC1200_SendPacket(uint8_t op, uint8_t arg, uint16_t unit_id);
 void MDC1200_SendID(bool bPreId);
+void MDC1200_EnableRX(bool bEnable);
+void MDC1200_SolveRX(uint16_t interrupt_bits);
 
 #endif
 

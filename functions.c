@@ -143,6 +143,9 @@ void FUNCTION_Transmit()
 {
 	// if DTMF is enabled when TX'ing, it changes the TX audio filtering !! .. 1of11
 	BK4819_DisableDTMF();
+#ifdef ENABLE_MDC
+	MDC1200_EnableRX(false);
+#endif
 
 #ifdef ENABLE_DTMF_CALLING
 	// clear the DTMF RX buffer
