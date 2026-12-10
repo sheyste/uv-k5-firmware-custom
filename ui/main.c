@@ -42,6 +42,13 @@
 
 center_line_t center_line = CENTER_LINE_NONE;
 
+#ifdef ENABLE_SINGLE_VFO_CHAN
+static inline bool IsSingleVFO(void)
+{
+	return gEeprom.DUAL_WATCH == DUAL_WATCH_OFF && gEeprom.CROSS_BAND_RX_TX == CROSS_BAND_OFF;
+}
+#endif
+
 const int8_t dBmCorrTable[7] = {
 			-15, // band 1
 			-25, // band 2
@@ -128,7 +135,11 @@ void UI_DisplayAudioBar(void)
 		if(gLowBattery && !gLowBatteryConfirmed)
 			return;
 
+#ifdef ENABLE_SINGLE_VFO_CHAN
+		const unsigned int line      = IsSingleVFO() ? 5 : 3;
+#else
 		const unsigned int line      = 3;
+#endif
 
 		if (gCurrentFunction != FUNCTION_TRANSMIT ||
 			gScreenToDisplay != DISPLAY_MAIN
@@ -170,7 +181,11 @@ void DisplayRSSIBar(const bool now)
 	const unsigned int txt_width    = 7 * 8;                 // 8 text chars
 	const unsigned int bar_x        = 2 + txt_width + 4;     // X coord of bar graph
 
+#ifdef ENABLE_SINGLE_VFO_CHAN
+	const unsigned int line         = IsSingleVFO() ? 5 : 3;
+#else
 	const unsigned int line         = 3;
+#endif
 	uint8_t           *p_line        = gFrameBuffer[line];
 	char               str[16];
 
@@ -330,7 +345,7 @@ void UI_DisplayMain(void)
 
 	unsigned int activeTxVFO = gRxVfoIsActive ? gEeprom.RX_VFO : gEeprom.TX_VFO;
 #ifdef ENABLE_SINGLE_VFO_CHAN
-	const bool singleVFO = (gEeprom.DUAL_WATCH == DUAL_WATCH_OFF && gEeprom.CROSS_BAND_RX_TX == CROSS_BAND_OFF);
+	const bool singleVFO = IsSingleVFO();
 #endif
 
 	for (unsigned int vfo_num = 0; vfo_num < 2; vfo_num++)
@@ -451,11 +466,23 @@ void UI_DisplayMain(void)
 		{	// channel mode
 			const unsigned int x = 2;
 			const bool inputting = gInputBoxIndex != 0 && gEeprom.TX_VFO == vfo_num;
-			if (!inputting)
-				sprintf(String, "M%u", gEeprom.ScreenChannel[vfo_num] + 1);
-			else
-				sprintf(String, "M%.3s", INPUTBOX_GetAscii());  // show the input text
-			UI_PrintStringSmallNormal(String, x, 0, line + 1);
+#ifdef ENABLE_SINGLE_VFO_CHAN
+			if (singleVFO && gEeprom.CHANNEL_DISPLAY_MODE != MDF_NAME_FREQ) {
+				if (!inputting)
+					sprintf(String, "CHNL %u", gEeprom.ScreenChannel[vfo_num] + 1);
+				else
+					sprintf(String, "CHNL %.3s", INPUTBOX_GetAscii());
+				UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 4);
+				UI_PrintStringSmallNormal(gModulationStr[gEeprom.VfoInfo[vfo_num].Modulation], x, 0, 1);
+			} else
+#endif
+			{
+				if (!inputting)
+					sprintf(String, "M%u", gEeprom.ScreenChannel[vfo_num] + 1);
+				else
+					sprintf(String, "M%.3s", INPUTBOX_GetAscii());  // show the input text
+				UI_PrintStringSmallNormal(String, x, 0, line + 1);
+			}
 		}
 		else if (IS_FREQ_CHANNEL(gEeprom.ScreenChannel[vfo_num]))
 		{	// frequency mode
@@ -463,7 +490,13 @@ void UI_DisplayMain(void)
 			const unsigned int x = 2;
 			char * buf = gEeprom.VfoInfo[vfo_num].pRX->Frequency < _1GHz_in_KHz ? "" : "+";
 			sprintf(String, "F%u%s", 1 + gEeprom.ScreenChannel[vfo_num] - FREQ_CHANNEL_FIRST, buf);
-			UI_PrintStringSmallNormal(String, x, 0, line + 1);
+#ifdef ENABLE_SINGLE_VFO_CHAN
+			if (singleVFO) {
+				UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 4);
+				UI_PrintStringSmallNormal(gModulationStr[gEeprom.VfoInfo[vfo_num].Modulation], x, 0, 1);
+			} else
+#endif
+				UI_PrintStringSmallNormal(String, x, 0, line + 1);
 		}
 #ifdef ENABLE_NOAA
 		else
@@ -498,7 +531,7 @@ void UI_DisplayMain(void)
 			if (state < ARRAY_SIZE(VfoStateStr)) {
 #ifdef ENABLE_SINGLE_VFO_CHAN
 				if (singleVFO)
-					UI_PrintStringSmallBold(VfoStateStr[state], 0, LCD_WIDTH, 2);
+					UI_PrintStringSmallBold(VfoStateStr[state], 0, LCD_WIDTH, 3);
 				else
 #endif
 					UI_PrintString(VfoStateStr[state], 31, 0, line, 8);
@@ -511,7 +544,7 @@ void UI_DisplayMain(void)
 			sprintf(String, "%.*s.%.3s", 3 + isGigaF, ascii, ascii + 3 + isGigaF);
 #ifdef ENABLE_SINGLE_VFO_CHAN
 			if (singleVFO) {
-				UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 2);
+				UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 3);
 			} else
 #endif
 			{
@@ -565,7 +598,7 @@ void UI_DisplayMain(void)
 						sprintf(String, "%3u.%05u", frequency / 100000, frequency % 100000);
 #ifdef ENABLE_SINGLE_VFO_CHAN
 						if (singleVFO) {
-							UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 2);
+							UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 3);
 						} else
 #endif
 						{
@@ -591,7 +624,7 @@ void UI_DisplayMain(void)
 						sprintf(String, "CH-%03u", gEeprom.ScreenChannel[vfo_num] + 1);
 #ifdef ENABLE_SINGLE_VFO_CHAN
 						if (singleVFO)
-							UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 2);
+							UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 3);
 						else
 #endif
 							UI_PrintString(String, 32, 0, line, 8);
@@ -608,12 +641,10 @@ void UI_DisplayMain(void)
 
 #ifdef ENABLE_SINGLE_VFO_CHAN
 						if (singleVFO) {
-							if (gEeprom.CHANNEL_DISPLAY_MODE == MDF_NAME) {
-								UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 2);
-							} else {
-								UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 1);
+							UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 3);
+							if (gEeprom.CHANNEL_DISPLAY_MODE == MDF_NAME_FREQ) {
 								sprintf(String, "%03u.%05u", frequency / 100000, frequency % 100000);
-								UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 2);
+								UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 4);
 							}
 						} else
 #endif
@@ -636,7 +667,7 @@ void UI_DisplayMain(void)
 
 #ifdef ENABLE_SINGLE_VFO_CHAN
 				if (singleVFO) {
-					UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 2);
+					UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 3);
 				} else
 #endif
 				{
@@ -759,7 +790,7 @@ void UI_DisplayMain(void)
 		sprintf(String, "MDC:%04X", gMDC_RX_ID);
 #ifdef ENABLE_SINGLE_VFO_CHAN
 		if (singleVFO) {
-			UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 4);
+			UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 1);
 		} else
 #endif
 		if (center_line == CENTER_LINE_NONE) {
@@ -824,7 +855,11 @@ void UI_DisplayMain(void)
 					center_line = CENTER_LINE_DTMF_DEC;
 
 					sprintf(String, "DTMF %s", gDTMF_RX_live + idx);
+#ifdef ENABLE_SINGLE_VFO_CHAN
+					UI_PrintStringSmallNormal(String, 2, 0, singleVFO ? 5 : 3);
+#else
 					UI_PrintStringSmallNormal(String, 2, 0, 3);
+#endif
 				}
 			#else
 				if (gSetting_live_DTMF_decoder && gDTMF_RX_index > 0)
@@ -839,7 +874,11 @@ void UI_DisplayMain(void)
 					center_line = CENTER_LINE_DTMF_DEC;
 
 					sprintf(String, "DTMF %s", gDTMF_RX_live + idx);
+#ifdef ENABLE_SINGLE_VFO_CHAN
+					UI_PrintStringSmallNormal(String, 2, 0, singleVFO ? 5 : 3);
+#else
 					UI_PrintStringSmallNormal(String, 2, 0, 3);
+#endif
 				}
 			#endif
 
