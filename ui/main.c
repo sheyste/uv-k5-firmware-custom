@@ -136,7 +136,7 @@ void UI_DisplayAudioBar(void)
 			return;
 
 #ifdef ENABLE_SINGLE_VFO_CHAN
-		const unsigned int line      = IsSingleVFO() ? 5 : 3;
+		const unsigned int line      = IsSingleVFO() ? 4 : 3;
 #else
 		const unsigned int line      = 3;
 #endif
@@ -182,7 +182,7 @@ void DisplayRSSIBar(const bool now)
 	const unsigned int bar_x        = 2 + txt_width + 4;     // X coord of bar graph
 
 #ifdef ENABLE_SINGLE_VFO_CHAN
-	const unsigned int line         = IsSingleVFO() ? 5 : 3;
+	const unsigned int line         = IsSingleVFO() ? 4 : 3;
 #else
 	const unsigned int line         = 3;
 #endif
@@ -472,7 +472,7 @@ void UI_DisplayMain(void)
 					sprintf(String, "CHNL %u", gEeprom.ScreenChannel[vfo_num] + 1);
 				else
 					sprintf(String, "CHNL %.3s", INPUTBOX_GetAscii());
-				UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 4);
+				UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 3);
 				UI_PrintStringSmallNormal(gModulationStr[gEeprom.VfoInfo[vfo_num].Modulation], x, 0, 1);
 			} else
 #endif
@@ -492,7 +492,7 @@ void UI_DisplayMain(void)
 			sprintf(String, "F%u%s", 1 + gEeprom.ScreenChannel[vfo_num] - FREQ_CHANNEL_FIRST, buf);
 #ifdef ENABLE_SINGLE_VFO_CHAN
 			if (singleVFO) {
-				UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 4);
+				UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 3);
 				UI_PrintStringSmallNormal(gModulationStr[gEeprom.VfoInfo[vfo_num].Modulation], x, 0, 1);
 			} else
 #endif
@@ -531,7 +531,7 @@ void UI_DisplayMain(void)
 			if (state < ARRAY_SIZE(VfoStateStr)) {
 #ifdef ENABLE_SINGLE_VFO_CHAN
 				if (singleVFO)
-					UI_PrintStringSmallBold(VfoStateStr[state], 0, LCD_WIDTH, 3);
+					UI_PrintStringSmallBold(VfoStateStr[state], 0, LCD_WIDTH, 2);
 				else
 #endif
 					UI_PrintString(VfoStateStr[state], 31, 0, line, 8);
@@ -544,7 +544,7 @@ void UI_DisplayMain(void)
 			sprintf(String, "%.*s.%.3s", 3 + isGigaF, ascii, ascii + 3 + isGigaF);
 #ifdef ENABLE_SINGLE_VFO_CHAN
 			if (singleVFO) {
-				UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 3);
+				UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 2);
 			} else
 #endif
 			{
@@ -598,7 +598,7 @@ void UI_DisplayMain(void)
 						sprintf(String, "%3u.%05u", frequency / 100000, frequency % 100000);
 #ifdef ENABLE_SINGLE_VFO_CHAN
 						if (singleVFO) {
-							UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 3);
+							UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 2);
 						} else
 #endif
 						{
@@ -624,7 +624,7 @@ void UI_DisplayMain(void)
 						sprintf(String, "CH-%03u", gEeprom.ScreenChannel[vfo_num] + 1);
 #ifdef ENABLE_SINGLE_VFO_CHAN
 						if (singleVFO)
-							UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 3);
+							UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 2);
 						else
 #endif
 							UI_PrintString(String, 32, 0, line, 8);
@@ -641,10 +641,10 @@ void UI_DisplayMain(void)
 
 #ifdef ENABLE_SINGLE_VFO_CHAN
 						if (singleVFO) {
-							UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 3);
+							UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 2);
 							if (gEeprom.CHANNEL_DISPLAY_MODE == MDF_NAME_FREQ) {
 								sprintf(String, "%03u.%05u", frequency / 100000, frequency % 100000);
-								UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 4);
+								UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 3);
 							}
 						} else
 #endif
@@ -667,7 +667,7 @@ void UI_DisplayMain(void)
 
 #ifdef ENABLE_SINGLE_VFO_CHAN
 				if (singleVFO) {
-					UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 3);
+					UI_PrintStringSmallNormal(String, 0, LCD_WIDTH, 2);
 				} else
 #endif
 				{
@@ -856,7 +856,7 @@ void UI_DisplayMain(void)
 
 					sprintf(String, "DTMF %s", gDTMF_RX_live + idx);
 #ifdef ENABLE_SINGLE_VFO_CHAN
-					UI_PrintStringSmallNormal(String, 2, 0, singleVFO ? 5 : 3);
+					UI_PrintStringSmallNormal(String, 2, 0, singleVFO ? 4 : 3);
 #else
 					UI_PrintStringSmallNormal(String, 2, 0, 3);
 #endif
@@ -875,7 +875,7 @@ void UI_DisplayMain(void)
 
 					sprintf(String, "DTMF %s", gDTMF_RX_live + idx);
 #ifdef ENABLE_SINGLE_VFO_CHAN
-					UI_PrintStringSmallNormal(String, 2, 0, singleVFO ? 5 : 3);
+					UI_PrintStringSmallNormal(String, 2, 0, singleVFO ? 4 : 3);
 #else
 					UI_PrintStringSmallNormal(String, 2, 0, 3);
 #endif
