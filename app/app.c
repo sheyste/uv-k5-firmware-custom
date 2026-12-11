@@ -1320,8 +1320,16 @@ void APP_TimeSlice500ms(void)
 		{
 			if (center_line == CENTER_LINE_MDC1200)
 				center_line = CENTER_LINE_NONE;
+			if (gEeprom.BACKLIGHT_TIME == 0)
+				BACKLIGHT_TurnOff();
+			else
+				BACKLIGHT_TurnOn();
 			gUpdateDisplay = true;
 		}
+		else if (gMDC_RX_Timeout_500ms & 1u)
+			BACKLIGHT_TurnOff();
+		else
+			BACKLIGHT_TurnOn();
 	}
 #endif
 
@@ -1683,6 +1691,10 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 			gMDC_RX_Timeout_500ms = 0;
 			if (center_line == CENTER_LINE_MDC1200)
 				center_line = CENTER_LINE_NONE;
+			if (gEeprom.BACKLIGHT_TIME == 0)
+				BACKLIGHT_TurnOff();
+			else
+				BACKLIGHT_TurnOn();
 			gUpdateDisplay = true;
 		}
 #endif

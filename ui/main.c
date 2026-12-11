@@ -791,7 +791,7 @@ void UI_DisplayMain(void)
 
 #ifdef ENABLE_MDC
 	if (gMDC_RX_Timeout_500ms > 0) {
-		sprintf(String, "MDC:%04X", gMDC_RX_ID);
+		sprintf(String, "ID:%04X", gMDC_RX_ID);
 #ifdef ENABLE_SINGLE_VFO_CHAN
 		if (singleVFO) {
 			UI_PrintStringSmallBold(String, 0, LCD_WIDTH, 1);

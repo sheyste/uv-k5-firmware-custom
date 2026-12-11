@@ -21,6 +21,7 @@
 #include "ARMCM0.h"
 #include "app/mdc1200.h"
 #include "audio.h"
+#include "driver/backlight.h"
 #include "driver/bk4819.h"
 #include "misc.h"
 #include "settings.h"
@@ -328,7 +329,8 @@ void MDC1200_SolveRX(uint16_t interrupt_bits)
 
 		if (mdc_rx_buf_idx >= sizeof(mdc_rx_buf)) {
 			if (MDC_ProcessRXData(mdc_rx_buf, mdc_rx_buf_idx)) {
-				gMDC_RX_Timeout_500ms = 10;
+				gMDC_RX_Timeout_500ms = 20;
+				BACKLIGHT_TurnOn();
 				gUpdateDisplay        = true;
 			}
 			mdc_rx_buf_idx = 0;
