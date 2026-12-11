@@ -13,6 +13,7 @@ Anyway, have fun.
 ## Table of Contents
 
 * [Main Features](#main-features)
+* [Custom Modifications (MDC1200 & Single-VFO UI)](#custom-modifications-mdc1200--single-vfo-ui)
 * [Manual](#manual)
 * [Radio Performance](#radio-performance)
 * [User Customization](#user-customization)
@@ -53,6 +54,28 @@ Anyway, have fun.
    * reordered and renamed menu entries
    * LCD interference crash fix
    * many others...
+
+## Custom Modifications (MDC1200 & Single-VFO UI)
+
+### MDC1200 Signaling & Motorola Talk Permit Tone (`ENABLE_MDC`)
+* **MDC1200 TX & RX:** Standard 1200/1800 Hz FFSK TX (Tone-1 SysTick 1200-baud engine) and FSK RX decoding (40-bit sync `07 09 2A 44 6F`, K=7 FEC, 16×7 interleaver, CRC-16 `0x8408`).
+* **On-Screen Caller ID:** Decoded MDC1200 IDs appear as `ID:XXXX` for 10 seconds (updating immediately when a new ID is received) and wake up the screen backlight if it is off.
+* **Menu Settings** (located right after `Roger` in the standard menu):
+  * **`MDC ID`** — 4-digit hex unit ID (`0001`–`FFFE`, default `1234`). Press `MENU` to edit, `0`–`9` or `UP`/`DOWN` for `0`–`F`, `MENU` to advance/save, `EXIT` to cancel.
+  * **`MDC Tx`** — `OFF` / `BOT` (start of TX) / `EOT` (end of TX) / `BOTH`.
+  * **`MDC ST`** — `OFF` / `ON` (local speaker sidetone during MDC1200 TX).
+  * **`PTT Tn`** — `OFF` / `ON` (Motorola MOTOTRBO-style Talk Permit Tone on PTT press before mic audio).
+
+### Single-VFO Centered Display (`ENABLE_SINGLE_VFO_CHAN`)
+* Automatically activates when **`RxMode`** is set to **`MAIN ONLY`** (switches back to dual-VFO view in `DUAL RX` or `CROSS BAND`).
+* **Centered layout:**
+  * `Name only` / `Channel only` / `Freq only` / VFO mode: modulation (`FM`/`AM`/`USB`) on `line 1`, main info centered on `line 2`, and `CH <ch> | Zone <0|1|2|1-2>` centered on `line 3`.
+  * `Name + Freq` mode: `M<ch>` on `line 1`, channel name centered on `line 2`, and frequency centered on `line 3`.
+  * Decoded `ID:XXXX` on `line 1`, RSSI S-meter / Mic bar / Live DTMF on `line 4`, and status flags + antenna on `line 6`.
+
+### Automated GitHub Releases
+* Every push to `main` automatically builds the firmware via `./compile-with-docker.sh` and creates a GitHub Release with `firmware.packed.bin` and `firmware.bin`.
+* `ENABLE_DTMF_CALLING` defaults to `0` in `Makefile` to keep the compiled binary comfortably under the UV-K5 60 KB flash limit.
 
  ## Manual
 
@@ -115,6 +138,8 @@ You'll find the options at the top of "Makefile" ('0' = disable, '1' = enable) .
 | ENABLE_RSSI_BAR | enable a dBm/Sn RSSI bar graph level in place of the little antenna symbols |
 | ENABLE_AUDIO_BAR | experimental, display an audio bar level when TX'ing |
 | ENABLE_COPY_CHAN_TO_VFO | copy current channel settings into frequency mode. Long press `1 BAND` when in channel mode |
+| ENABLE_SINGLE_VFO_CHAN | single-VFO centered display when `RxMode` is `MAIN ONLY` |
+| ENABLE_MDC | MDC1200 TX/RX signaling, `MDC ID`/`MDC Tx`/`MDC ST`/`PTT Tn` menu settings, and Talk Permit Tone |
 | ENABLE_SPECTRUM | fagci spectrum analyzer, activated with `F` + `5 NOAA`|
 | ENABLE_REDUCE_LOW_MID_TX_POWER | makes medium and low power settings even lower |
 | ENABLE_BYP_RAW_DEMODULATORS | additional BYP (bypass?) and RAW demodulation options, proved not to be very useful, but it is there if you want to experiment |
