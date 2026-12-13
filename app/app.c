@@ -566,7 +566,7 @@ static void CheckRadioInterrupts(void)
 	if (SCANNER_IsScanning())
 		return;
 
-	while (BK4819_ReadRegister(BK4819_REG_0C) & 1u) { // BK chip interrupt request
+	for (unsigned int iter = 0; iter < 16 && (BK4819_ReadRegister(BK4819_REG_0C) & 1u); iter++) { // BK chip interrupt request
 		// clear interrupts
 		BK4819_WriteRegister(BK4819_REG_02, 0);
 		// fetch interrupt status bits
@@ -1127,7 +1127,7 @@ void APP_TimeSlice10ms(void)
 	if (gReducedService)
 		return;
 
-	if (gCurrentFunction != FUNCTION_POWER_SAVE || !gRxIdleMode)
+	if (!SerialConfigInProgress() && (gCurrentFunction != FUNCTION_POWER_SAVE || !gRxIdleMode))
 		CheckRadioInterrupts();
 
 	if (gCurrentFunction == FUNCTION_TRANSMIT)
